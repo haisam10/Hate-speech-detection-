@@ -1,0 +1,42 @@
+\chapter{Conclusion and Future Work}
+
+\section{Conclusion}
+
+This thesis began with a simple plan: build a benchmark dataset for multilingual and code-mixed hate speech detection on social media, then run honest, transparent baselines on it. The work answered the four research questions raised in Chapter 1, and the main points are collected here.
+
+\textbf{Regarding RQ1}, we assembled a benchmark of 58,230 training and 6,422 test comments from six platforms (Facebook, YouTube, Instagram, TikTok, Twitter and LinkedIn), written in Bangla, Romanised Banglish and English. Every training comment was labelled independently by three annotators for hate/non-hate, along with metadata on language, hate category, platform and content type. All three annotators agreed on 94.72\% of the 58,230 comments, and Fleiss' Kappa came to 0.9275, an ``almost perfect'' level of inter-rater reliability. This tells us that a clear written guideline can align subjective judgments of hate speech reasonably well. After normalisation, duplicate removal and the removal of 1,395 train--test leakage instances, the corpus was split into 51,149 training, 5,684 validation and 6,418 official test instances.
+
+\textbf{Regarding RQ2}, three pre-trained language models of very different architecture were fine-tuned under one identical protocol (three epochs, maximum sequence length 192, seed 42, checkpoint selection by validation macro-F1), with decision thresholds tuned on the internal validation split. On the official test set, TinyLlama fine-tuned with 4-bit QLoRA gave the best overall macro-F1 of 0.5121 with an accuracy of 0.5620. GPT-2 recorded the highest hate precision (0.8142) but the lowest hate recall (0.1909), while BanglaBERT sat between the two on the hate class (precision 0.6450, recall 0.2166). All three clearly beat a random baseline of roughly 0.50 accuracy, but none comes close to a level one would deploy. That in itself is a useful benchmark result: this dataset is hard.
+
+\textbf{Regarding RQ3}, the study quantified how much the distribution shift between development and test data hurts. Internal validation accuracy reached 0.7947 (BanglaBERT), 0.9574 (GPT-2) and 0.9245 (TinyLlama), but official test accuracy fell to 0.5352, 0.5609 and 0.5620 respectively. The validation split mirrors the training collection (41.8\% Banglish, 35.2\% English), whereas the official test set is 82.9\% Bangla script and heavy on categories such as ``People \& Blogs'' that are rare in training. Three architectures with validation scores spread far apart land within a couple of points of each other on the test set. The most natural reading is that generalisation, not optimisation capacity, is what limits performance here.
+
+\textbf{Regarding RQ4}, the error analysis found one dominant failure mode: false negatives. Between 76.5\% and 80.9\% of true hate comments on the official test set are missed. The misses cluster in Bangla-script comments carrying implicit, contextual or category-specific hate (religious, ethnic, political and ``People \& Blogs'' targets), in short comments with little lexical overlap with training data, and in figurative expressions that keyword-like signals do not flag. The live predictor demonstration adds a qualitative sign: all three models give very high hate probability ($>$97\%) to explicitly hateful comments, which suggests they have learned the surface signal of overt hate but have not yet generalised to the subtler, language-shifted cases that dominate real traffic.
+
+To summarise, this thesis delivers (i) a large, reliably annotated, multilingual and code-mixed benchmark with rich per-instance metadata; (ii) a reproducible leakage-controlled splitting pipeline; (iii) a unified three-model baseline study with validation-tuned thresholds and full per-class reporting; (iv) an explicit analysis of validation-to-test distribution shift; and (v) an interactive predictor. Researchers working on Bangla, Banglish and English hate speech should find in these assets a documented and genuinely challenging test bed.
+
+\section{Limitations}
+
+It is equally important to state what this work does not cover:
+\begin{enumerate}
+  \item \textbf{Test-set language skew.} The official test set is 82.9\% Bangla script, whereas only 22.4\% of the training data is Bangla. This shift lowers absolute scores and makes the benchmark deliberately hard; it also means the numbers here should not be compared naively with in-distribution results from other datasets.
+  \item \textbf{Binary prediction target.} Although the dataset records seventeen hate categories and targeted-group metadata, the benchmarked models predict only hate versus non-hate. Category-aware or multi-label prediction, which would better reflect real moderation needs, is left to future work.
+  \item \textbf{Model scope.} Only three transformer-family models were fine-tuned. Classical TF-IDF plus SVM baselines, multilingual BERT and XLM-RoBERTa could not be included in the reported comparison, so the benchmark currently lacks a classical reference point.
+  \item \textbf{Single-seed runs.} Every model was trained once with seed 42 under limited GPU time; no variance across seeds or hyper-parameter sweeps is reported, so small score differences between models should be treated with caution.
+  \item \textbf{Threshold transfer.} Decision thresholds were tuned on the internal validation split, which is itself drawn from the training distribution. A threshold tuned on shifted data is unlikely to be optimal for the official test distribution, partially contributing to the low hate recall.
+  \item \textbf{Annotation scope.} Three annotators from the same academic context labelled all instances; no external or domain-expert adjudication pass was performed beyond majority voting, and borderline cases (sarcasm, counterspeech, quoted hate) were not separately adjudicated.
+\end{enumerate}
+
+\section{Future Work}
+
+Several concrete extensions follow from the contributions and limitations above:
+\begin{enumerate}
+  \item \textbf{Balanced and expanded evaluation.} Re-sample or extend the official test set so that language and category proportions better match deployment traffic, and report per-language and per-category scores alongside aggregate metrics.
+  \item \textbf{Multi-label and hierarchical prediction.} Exploit the recorded hate category and targeted-group fields to move from binary classification to multi-label target-and-type prediction, following the direction taken by BanTH \cite{haider2025} and hierarchical Bangla resources \cite{romim2022}.
+  \item \textbf{Broader baselines.} Add TF-IDF with linear SVM \cite{cortes1995} and logistic regression as classical references, together with multilingual BERT, XLM-RoBERTa and domain-adapted Bangla encoders, all under the same splits and threshold protocol.
+  \item \textbf{Domain-adaptive pre-training.} Continue pre-training the encoder or decoder backbones on a large unlabelled corpus of Bangla, Banglish and social-media comments before fine-tuning, which prior work shows reduces the out-of-vocabulary and style mismatch problems \cite{raihan2023}.
+  \item \textbf{Calibration and threshold transfer.} Study probability calibration and domain-aware threshold selection (for example, per-language thresholds) so that hate recall can be recovered without collapsing precision.
+  \item \textbf{Dialect and robustness extensions.} Incorporate dialectal variants as in BIDWESH \cite{fayaz2025} and evaluate robustness to misspellings, transliteration variants and adversarial obfuscation of hateful terms.
+  \item \textbf{Human-in-the-loop deployment.} Extend the live predictor into a moderation assistant that routes low-confidence predictions to human reviewers, and evaluate it with real moderators rather than offline metrics alone.
+\end{enumerate}
+
+If these directions are pursued, what started as a diagnostic test bed can gradually grow into a practical foundation for safer multilingual online spaces in Bangladesh and beyond.

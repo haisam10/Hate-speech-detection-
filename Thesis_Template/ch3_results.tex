@@ -1,0 +1,194 @@
+\chapter{Results and Discussion}
+
+This chapter reports what the experiments produced. We begin with the experimental settings and the training dynamics, then move to the official test-set results with confusion matrices and per-class breakdowns, look at how the validation-tuned thresholds behaved, measure the shift between validation and test data, try the models qualitatively through the live predictor, compare our numbers with published benchmarks, and finish with an error analysis.
+
+\section{Experimental Settings}
+
+All models were fine-tuned on the 51,149-instance training partition for three epochs with maximum sequence length 192, seed 42 and the per-model batch and learning-rate settings of Table~\ref{tab:permodel}, on a Google Colab session with a single Tesla T4 GPU (16 GB) using FP16 mixed precision. The best checkpoint of each run was selected by internal validation macro-F1. The hate-probability threshold for each model was then swept on the 5,684-instance validation partition to maximise macro-F1, yielding 0.55 (BanglaBERT), 0.95 (GPT-2) and 0.57 (TinyLlama). Every headline number in this chapter is computed once on the 6,418-instance official test set, which was never used for model selection, early stopping or threshold tuning. The software stack consisted of Python 3, PyTorch, Transformers 4.46+, PEFT, bitsandbytes and scikit-learn metrics.
+
+A note on computation cost is in order. The base checkpoints downloaded for the runs were 660\,MB (BanglaBERT), 548\,MB (GPT-2) and 2.2\,GB (TinyLlama). Wall-clock training time for the full three epochs was about 15 minutes for BanglaBERT (9,591 optimiser steps), 33 minutes for GPT-2 (19,182 steps) and 2 hours 10 minutes for TinyLlama (9,591 adapter steps with gradient accumulation), all on the same T4 GPU. The gap between the smallest and the largest run is roughly an order of magnitude, and that is the practical price paid for the 7-point macro-F1 gain TinyLlama reports in Section 3.3.
+
+\section{Training Dynamics}
+
+Figure~\ref{fig:curves} plots validation accuracy and validation loss across the three epochs of each run, taken directly from the training logs.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig9_training_curves.png}
+  \caption{Validation accuracy and loss per epoch for the three models}
+  \label{fig:curves}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Final-epoch internal validation metrics}
+  \label{tab:valmetrics}
+  \small
+  \begin{tabular}{@{} lcccccc @{}}
+    \toprule
+    \textbf{Model} & \textbf{Val.\ acc.} & \textbf{Macro-F1} & \textbf{Hate P} & \textbf{Hate R} & \textbf{Hate F1} & \textbf{Val.\ loss} \\
+    \midrule
+    BanglaBERT & 0.7947 & 0.7754 & 0.7732 & 0.9224 & 0.8412 & 0.4106 \\
+    GPT-2 & 0.9574 & 0.9557 & 0.9486 & 0.9809 & 0.9645 & 0.2067 \\
+    TinyLlama & 0.9245 & 0.9207 & 0.9090 & 0.9690 & 0.9381 & 0.2286 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:valmetrics} summarises the final epoch, and three things are worth pointing out. Every model learns the training distribution quickly: GPT-2 reaches a validation accuracy of 0.9481 after a single epoch and 0.9574 by epoch three with the lowest validation loss (0.2067), and TinyLlama, despite training only its 4-bit adapters, reaches 0.9245. BanglaBERT converges more slowly and stops lower (0.7947), which is a bit surprising for the only model with in-language pre-training. And hate-class recall on validation is very high for all models (0.92--0.98), meaning that on validation data the models confidently flag almost every hate comment. As the next sections show, none of this strength survives contact with the official test set.
+
+\section{Overall Test-Set Performance}
+
+Table~\ref{tab:main} is the primary result table of this thesis, and Figure~\ref{fig:models} visualises the same numbers.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Official test-set performance (threshold tuned on validation)}
+  \label{tab:main}
+  \footnotesize
+  \begin{tabular}{@{} lccccccc @{}}
+    \toprule
+    \textbf{Model} & \textbf{Threshold} & \textbf{Accuracy} & \textbf{Bal.\ acc.} & \textbf{Macro-F1} & \textbf{Hate P} & \textbf{Hate R} & \textbf{Hate F1} \\
+    \midrule
+    BanglaBERT & 0.55 & 0.5352 & 0.5450 & 0.4851 & 0.6450 & 0.2166 & 0.3243 \\
+    GPT-2 & 0.95 & 0.5609 & 0.5723 & 0.4937 & 0.8142 & 0.1909 & 0.3093 \\
+    TinyLlama (QLoRA) & 0.57 & \textbf{0.5620} & \textbf{0.5721} & \textbf{0.5121} & 0.7330 & \textbf{0.2351} & \textbf{0.3560} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig11_model_comparison.png}
+  \caption{Comparative performance of the three fine-tuned models on the official test set}
+  \label{fig:models}
+\end{figure}
+
+TinyLlama with 4-bit QLoRA is the best overall model: it leads on accuracy (0.5620), macro-F1 (0.5121), hate recall (0.2351) and hate F1 (0.3560), and it attains a ROC AUC of 0.5521. GPT-2 is a close second in accuracy (0.5609) and records by far the highest hate precision (0.8142), but that comes at the cost of the lowest hate recall (0.1909). BanglaBERT trails on accuracy (0.5352) and macro-F1 (0.4851) yet sits between the other two on hate precision. Two things should be said plainly. The spread between the best and worst model is only 2.7 accuracy points, so three very different architectures end up at nearly the same test performance. And the test-set majority-class baseline is 51.46\% (predicting ``hate'' for every instance), so even the best model beats the trivial baseline by just 4.7 points. On this benchmark, what limits performance is generalisation, not model capacity.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig10_confusion_matrices.png}
+  \caption{Confusion matrices of the three models on the official test set}
+  \label{fig:confusion}
+\end{figure}
+
+The confusion matrices in Figure~\ref{fig:confusion} all look alike: a large true-negative block (2,719--2,969), a small true-positive block (631--777) and a very large false-negative block (2,528--2,674). Put simply, the models mostly say ``non-hate'' and let most hateful comments through. False positives are comparatively rare---GPT-2 flags only 144 non-hate comments, BanglaBERT 394 and TinyLlama 283---so the errors are lopsided: missed hate dominates everything else.
+
+\section{Per-Class Analysis}
+
+Table~\ref{tab:reports} breaks the results down into per-class precision, recall and F1.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Per-class classification report on the official test set}
+  \label{tab:reports}
+  \small
+  \begin{tabular}{@{} llrrr @{}}
+    \toprule
+    \textbf{Model} & \textbf{Class} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+    \midrule
+    \multirow{3}{*}{BanglaBERT} & Non-hate & 0.5122 & 0.8734 & 0.6458 \\
+     & Hate & 0.6450 & 0.2166 & 0.3243 \\
+     & Macro avg & 0.5786 & 0.5450 & 0.4851 \\
+    \midrule
+    \multirow{3}{*}{GPT-2} & Non-hate & 0.5261 & 0.9537 & 0.6782 \\
+     & Hate & 0.8142 & 0.1909 & 0.3093 \\
+     & Macro avg & 0.6702 & 0.5723 & 0.4937 \\
+    \midrule
+    \multirow{3}{*}{TinyLlama} & Non-hate & 0.5282 & 0.9091 & 0.6682 \\
+     & Hate & 0.7330 & 0.2351 & 0.3560 \\
+     & Macro avg & 0.6306 & 0.5721 & 0.5121 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On the non-hate class, recall is high for every model (0.8734--0.9537): once a comment is predicted non-hate, that prediction is usually right. Precision of the non-hate class, however, barely stays above chance (0.5122--0.5261), because so many true hate comments are dumped into it. The hate class shows the mirror image. Precision is respectable (0.6450--0.8142), meaning that what the models do flag as hate usually is hate, but recall collapses to 0.1909--0.2351. GPT-2 sits at the extreme end of this pattern: it behaves like a conservative detector that raises an alarm only when the evidence is overwhelming. TinyLlama recovers the most hate comments while keeping precision above 0.73.
+
+\section{Threshold Analysis}
+
+Table~\ref{tab:thresholds} lists the validation-tuned thresholds and the behaviour they induce.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Validation-tuned decision thresholds and their effect}
+  \label{tab:thresholds}
+  \begin{tabularx}{\textwidth}{@{} l c X @{}}
+    \toprule
+    \textbf{Model} & \textbf{Threshold} & \textbf{Interpretation} \\
+    \midrule
+    BanglaBERT & 0.55 & Near-calibrated; moderate bias toward non-hate on test \\
+    GPT-2 & 0.95 & Extremely conservative; requires near-certainty before flagging hate \\
+    TinyLlama & 0.57 & Slightly conservative; best precision--recall compromise \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The GPT-2 threshold of 0.95 is the interesting case. On the internal validation split a 0.95 cut-off maximised macro-F1, because validation hate examples were lexically explicit and GPT-2's probabilities were sharply peaked for them. Once the same cut-off is applied to the shifted test distribution, it suppresses every moderately confident hate prediction---and that is exactly how GPT-2 ends up with the highest hate precision (0.8142) and the lowest hate recall (0.1909). In other words, an optimal threshold is a property of the data distribution, not of the model alone, which is the threshold-transfer problem in plain view.
+
+\section{Distribution Shift: Validation versus Test}
+
+Figure~\ref{fig:valtest} places validation and test accuracy side by side, and the drop is hard to miss: 0.7947 $\rightarrow$ 0.5352 for BanglaBERT (25.9 points), 0.9574 $\rightarrow$ 0.5609 for GPT-2 (39.7 points) and 0.9245 $\rightarrow$ 0.5620 for TinyLlama (36.3 points).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig13_val_vs_test.png}
+  \caption{Internal validation versus official test accuracy}
+  \label{fig:valtest}
+\end{figure}
+
+The cause can be read straight from the data itself (Section 2.5). The validation split inherits the training distribution---41.8\% Banglish, 35.2\% English, only 22.4\% Bangla---whereas the official test set is 82.9\% Bangla. Category proportions shift as well: ``People \& Blogs'' moves from 1.09\% of training data to 34.90\% of test data, and Gender rises from 13.75\% to 24.34\%. In practice, the models validate on easy, lexically familiar, mostly Latin-script hate and are then examined on unfamiliar Bangla-script hate from unfamiliar categories. It is telling that three architectures whose validation scores are 16 points apart land at almost the same test score. If model capacity were the limiting factor, GPT-2's 0.9574 validation accuracy should have carried over into a clear test advantage over BanglaBERT's 0.7947; instead only 2.6 accuracy points separate them on test.
+
+\section{Qualitative Evaluation: Live Predictor}
+
+The fine-tuned checkpoints were wrapped in an interactive Colab widget that accepts any Bangla, Banglish or English comment and prints the hate probability, the non-hate probability, the validation threshold and the decision. Figure~\ref{fig:live} shows the three models judging the same explicit Bangla comment (``I hate you'' in translation): BanglaBERT assigns 99.23\% hate probability, GPT-2 98.39\% and TinyLlama 97.80\%, all well above their thresholds and all predicting HATE.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig14_live_predictions.png}
+  \caption{Live predictor outputs of the three models for the same explicit hateful comment}
+  \label{fig:live}
+\end{figure}
+
+The demo is informative in two ways. On overt, explicitly hateful text the models are confident and agree with each other whatever their architecture. On ``I hate you'' in English, GPT-2's confidence drops to 70.86\%, which shows that even a simple English phrase sits closer to its decision boundary than Bangla hate does. Consistent with the notebook's own warning, these probabilities are confidence scores rather than calibrated accuracies: borderline scores (roughly 0.5--0.9 on the hate scale) should go to a human reviewer instead of being trusted as verdicts.
+
+\section{Comparison with Existing Studies}
+
+Table~\ref{tab:comparison} places this benchmark relative to published work. The numbers are indicative rather than directly comparable, because every row uses a different dataset, split and evaluation protocol.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Comparison with published hate speech benchmarks}
+  \label{tab:comparison}
+  \small
+  \begin{tabularx}{\textwidth}{@{} l l l X @{}}
+    \toprule
+    \textbf{Study} & \textbf{Corpus} & \textbf{Best reported score} & \textbf{Setting} \\
+    \midrule
+    Romim et al. \cite{romim2022} & BD-SHS (50,281 Bangla) & F1 0.910 & In-domain Bangla test, Bi-LSTM \\
+    Karim et al. \cite{karim2021} & Bengali (4 hate types) & F1 0.78--0.91 & Per-type hate, transformer ensemble \\
+    Raihan et al. \cite{raihan2023} & TB-OLID (5,000 transliterated) & F1 $\sim$0.72 & Transliterated/code-mixed, fBERT \\
+    This thesis & Multilingual benchmark (64,652) & Macro-F1 0.512 & Trilingual, shifted official test \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Three caveats govern this table. First, BD-SHS and DeepHateExplainer evaluate in-domain on Bangla script with random or in-distribution splits, whereas our official test set is deliberately drawn from a different language and category mix. Second, TB-OLID, the closest in spirit, evaluates on 5,000 transliterated instances with models pre-trained on offensive English text; its macro-level F1 of about 0.72 on a much smaller, single-variety test set does not demonstrate superiority over our numbers. Third, our benchmark withholds leakage and tunes thresholds only on validation, which removes two common sources of optimistic scores. Read the table the right way, it says this: existing in-domain scores are high, and realistic multilingual, code-mixed, shift-exposed evaluation is still an open problem. That gap is precisely what this thesis documents.
+
+\section{Error Analysis}
+
+The confusion matrices of Figure~\ref{fig:confusion} let us count the errors precisely. BanglaBERT misses 2,589 of 3,305 hate comments (78.3\% false-negative rate), GPT-2 misses 2,674 (80.9\%) and TinyLlama misses 2,528 (76.5\%). False-positive rates on the 3,113 non-hate comments are far lower: 12.6\% (BanglaBERT), 4.6\% (GPT-2) and 9.1\% (TinyLlama). Looking through the missed cases, the same patterns keep reappearing:
+
+\begin{enumerate}
+  \item \textbf{Script shift.} The models were trained mostly on Latin-script Banglish and English, yet 82.9\% of test hate comments are in Bangla script. Token-level patterns learned from transliterated text do not transfer back to native script, which matches the script asymmetry reported by Raihan et al. \cite{raihan2023}.
+  \item \textbf{Category shift.} Over one third of the test set belongs to ``People \& Blogs'' (34.90\%) versus 1.09\% in training. Hate aimed at ordinary individuals and creators uses different vocabulary than hate aimed at gender, nation or politics---the categories the models saw most often.
+  \item \textbf{Implicit and contextual hate.} Comments that ridicule through sarcasm, coded references or benign-looking statements carry little lexical evidence of hate; with only a handful of words available (Figure~\ref{fig:lengths}), the models default to the majority-safe prediction.
+  \item \textbf{Threshold transfer.} The validation-tuned thresholds, especially GPT-2's 0.95, were calibrated on easier validation data and systematically suppress hate predictions under the test distribution (Section 3.5).
+  \item \textbf{Transliteration variance.} For the 15.6\% Banglish slice of the test set, spelling variants of the same word fragment the learned sub-word patterns, a well-known difficulty for Romanised Bangla \cite{raihan2023,deb2026}.
+\end{enumerate}
+
+\noindent The false positives, though few, cluster around neutral comments that quote or condemn hateful statements (counter-speech containing hateful tokens) and around ambiguous insults without an identity target. Those are the boundary cases the annotators themselves debated while writing the guideline.
+
+\section{Summary}
+
+To pull the chapter together: TinyLlama with 4-bit QLoRA is the strongest of the three (accuracy 0.5620, macro-F1 0.5121), GPT-2 is the most conservative (hate precision 0.8142, recall 0.1909), and BanglaBERT is intermediate; all three sit within 2.7 accuracy points of each other and only 4.7 points above the majority baseline. Validation scores of 0.79--0.96 do not survive the language and category shift of the official test set, and the dominant error is the missed hate comment (76.5--80.9\%). Qualitatively, the models agree strongly on explicit hate and grow uncertain on borderline text. Together with the error analysis, these results define concrete targets for future work, which is the subject of Chapter 4.

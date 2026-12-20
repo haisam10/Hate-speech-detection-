@@ -1,0 +1,300 @@
+\chapter{Methodology}
+
+This chapter explains how the research was carried out, from collecting raw comments to fine-tuning and evaluating models. Figure~\ref{fig:pipeline} gives the overall picture: comments are gathered from six social media platforms, cleaned and de-duplicated, annotated by three raters, split into train, validation and test partitions, used to fine-tune three pre-trained language models, evaluated with validation-tuned decision thresholds, and finally wrapped in an interactive live predictor.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{fig12_pipeline.png}
+  \caption{End-to-end methodology pipeline of this thesis}
+  \label{fig:pipeline}
+\end{figure}
+
+\section{Data Collection}
+
+The corpus comes from the comment sections of public posts and videos on six platforms that dominate Bangladeshi online discourse: Facebook, YouTube, Instagram, TikTok, Twitter and LinkedIn. We tried to span the range of contexts where hateful comments normally show up---news discussions, entertainment and celebrity pages, sports content, political commentary and ordinary interpersonal threads---and we recorded each comment together with its metadata: the source platform, and whether the surrounding content was text, image or video.
+
+The raw corpus comprises \textbf{58,230 training comments} and \textbf{6,422 test comments}. Every training instance carries the comment text, three independent annotator labels, the consensus hate label, the language variety, the hate category, the platform and the content type; test instances additionally record the targeted group. Table~\ref{tab:dataset} summarises the two files, and Figure~\ref{fig:ds_size} visualises their size and class balance. For a size comparison, TB-OLID \cite{raihan2023} contains 5,000 instances and the Banglish benchmark of Deb et al. \cite{deb2026} contains 31,834; our corpus is deliberately larger than both, because fine-tuning large models simply needs more data than a few thousand examples.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Overview of the raw benchmark files}
+  \label{tab:dataset}
+  \begin{tabularx}{\textwidth}{@{} l X X @{}}
+    \toprule
+    \textbf{Property} & \textbf{Training file} & \textbf{Test file} \\
+    \midrule
+    Instances & 58,230 & 6,422 \\
+    Comment field & \texttt{Comment} & \texttt{Hate} \\
+    Label field & \texttt{is\_hate} (majority vote) & \texttt{lable} \\
+    Annotator columns & \texttt{tanjila}, \texttt{tithi}, \texttt{haisam} & --- \\
+    Hate / non-hate & 34,147 / 24,083 & 3,309 / 3,113 \\
+    Language field & Bangla, Banglish, English & Bangla, Banglish, English \\
+    Metadata & category, platform, content type & category, targeted group, platform, content type \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{fig1_dataset_overview.png}
+  \caption{Dataset size and label distribution of the raw files}
+  \label{fig:ds_size}
+\end{figure}
+
+\section{Annotation Protocol}
+
+The three annotators were the members of this thesis group. Each of them labelled every training comment on her own, without seeing what the others had decided. The written guideline asked annotators to mark a comment as hate (1) when it attacks, demeans or incites discrimination against a person or an identifiable group on grounds such as gender, religion, ethnicity, nationality, politics, class or appearance, and as non-hate (0) when it is neutral, supportive, counter-speech, or merely offensive without an identity-based target. Alongside the binary label, each annotator recorded the language variety and, where relevant, the hate category. The full guideline, the category glossary and a few example instances are reproduced in the Appendix.
+
+To measure how much the three annotators actually agreed, we used Fleiss' Kappa \cite{fleiss1971}, which extends Cohen's Kappa to any number of raters:
+\begin{equation}
+  \kappa = \frac{\bar{P} - P_e}{1 - P_e},
+  \label{eq:kappa}
+\end{equation}
+where $\bar{P}$ is the mean observed agreement over items and $P_e$ is the agreement expected by chance. The outcome is shown in Figure~\ref{fig:agreement}: all three annotators agreed on 55,155 of 58,230 comments (94.72\%), at least one annotator disagreed on 3,075 comments (5.28\%), and the resulting Fleiss' Kappa is \textbf{0.9275}, comfortably inside the ``almost perfect agreement'' band. The individual hate rates of the three annotators (58.47\%, 57.51\% and 59.19\%) sit close to each other, so nobody on the panel was systematically stricter or looser than the rest. The final \texttt{is\_hate} label was obtained by majority vote, which happened to match the stored consensus label on 100\% of the rows.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{fig6_annotator_agreement.png}
+  \caption{Inter-annotator agreement and per-annotator hate rates}
+  \label{fig:agreement}
+\end{figure}
+
+\section{Data Preprocessing and Splitting}
+
+Social media text cannot be used as-is; it needs careful handling before it can serve as a benchmark. The preprocessing pipeline performs the following steps in order:
+
+\begin{enumerate}
+  \item \textbf{Type casting and structural cleanup.} All rows are loaded as text; header anomalies of the raw files (\texttt{lable}, \texttt{Tergeted Group}) are normalised for programmatic access while the released files keep their original headers.
+  \item \textbf{Normalisation for comparison.} For duplicate detection only, each comment is normalised with Unicode NFKC normalisation, case folding and whitespace collapsing. Models always receive the original, unmodified text so that capitalisation and transliteration cues are preserved.
+  \item \textbf{Duplicate removal.} Two exact or normalised duplicate training rows are removed.
+  \item \textbf{Train--test leakage removal.} Any training comment whose normalised form also appears in the test set is removed from training: 1,395 such overlapping instances were found and deleted. Skipping this step would have let test scores be inflated by memorised strings, so it is not optional.
+  \item \textbf{Splitting.} The remaining 56,833 training instances are split 90/10 into a fine-tuning partition of \textbf{51,149} examples and an internal validation partition of \textbf{5,684} examples. The official test set of \textbf{6,418} labelled instances is held out entirely and is never used for model or threshold selection.
+\end{enumerate}
+
+\noindent Table~\ref{tab:splits} lists the final partitions. The internal validation split serves two purposes only: selecting the best checkpoint (by validation macro-F1) and tuning the decision threshold. Every headline number in Chapter 3 is computed on the official test set.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Final data partitions after cleaning}
+  \label{tab:splits}
+  \begin{tabularx}{\textwidth}{@{} l X r r @{}}
+    \toprule
+    \textbf{Partition} & \textbf{Description} & \textbf{Hate} & \textbf{Non-hate} \\
+    \midrule
+    Train (51,149) & Fine-tuning of model weights & --- & --- \\
+    Validation (5,684) & Checkpoint and threshold selection & --- & --- \\
+    Test (6,418) & Official held-out evaluation & 3,305 & 3,113 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Exploratory Data Analysis}
+
+Before running any model, we looked at the corpus from five angles, so that the later results can be read in context.
+
+\textbf{Class balance.} As Figure~\ref{fig:labels} shows, the training set leans towards hate (58.64\% hate, 41.36\% non-hate), while the official test set is close to balanced (51.46\% hate, 48.54\% non-hate). A majority-class classifier therefore scores 58.64\% on training-like data but only 51.46\% on the test set---a reference point worth keeping in mind when reading Chapter 3.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{fig2_label_distribution.png}
+  \caption{Class distribution of training and test sets}
+  \label{fig:labels}
+\end{figure}
+
+\textbf{Language variety.} Figure~\ref{fig:language} shows what is probably the most consequential statistic in this whole study. The training set is dominated by Banglish (24,323 instances, 41.8\%) and English (20,497, 35.2\%); Bangla script accounts for only 13,021 instances (22.4\%). The official test set turns this around: 5,318 of 6,418 instances (82.9\%) are Bangla, 1,000 (15.6\%) are Banglish and only 100 (1.6\%) are English. Table~\ref{tab:lang} breaks the training distribution down by label. Banglish is the most hate-heavy variety (63.2\% hate) and Bangla the least (52.5\% hate).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Language variety by label (training set)}
+  \label{tab:lang}
+  \begin{tabular}{@{} lrrr @{}}
+    \toprule
+    \textbf{Type of Comment} & \textbf{Non-hate} & \textbf{Hate} & \textbf{Total} \\
+    \midrule
+    Bangla    & 6,179  & 6,842  & 13,021 \\
+    Banglish  & 8,956  & 15,367 & 24,323 \\
+    English   & 8,686  & 11,811 & 20,497 \\
+    Unknown   & 262    & 127    & 389 \\
+    \midrule
+    Total     & 24,083 & 34,147 & 58,230 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{fig3_language_distribution.png}
+  \caption{Language variety distribution of training versus test sets}
+  \label{fig:language}
+\end{figure}
+
+\textbf{Hate categories.} The fine-grained category distribution of the training set appears in Figure~\ref{fig:categories}. Gender (13.75\%), National (12.03\%), Ethnic (11.59\%) and Political (10.70\%) are the biggest categories, followed by a long tail that includes Student, Body Shaming, News \& Politics, Origin and International with fewer than 1,000 instances each. The test set looks quite different: ``People \& Blogs'' makes up 34.90\% of test comments even though it is only 1.09\% of training data, and Gender rises to 24.34\%.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{fig4_category_distribution.png}
+  \caption{Top twelve hate categories in the training set}
+  \label{fig:categories}
+\end{figure}
+
+\textbf{Platform and content type.} Figure~\ref{fig:platform} shows that platforms are spread almost evenly in training (Facebook 18.17\%, YouTube 17.33\%, Instagram 16.11\%, TikTok 16.03\%, Twitter 15.95\%, LinkedIn 15.74\%); no single platform dominates the benchmark. Most examples are text-centric (post text 48.03\%), with the rest carrying images or video.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig5_platform_posttype.png}
+  \caption{Platform and content-type distributions in the training set}
+  \label{fig:platform}
+\end{figure}
+
+\textbf{Text length.} Figure~\ref{fig:lengths} plots the character and word length distributions. Comments are consistently short, usually a handful of words and a few dozen characters, with right-skewed tails for the longer rants. Short inputs leave little contextual evidence for any classifier to work with, which makes lexical overlap with the training data decisive---a point that returns in the error analysis of Chapter 3.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig7_text_length.png}
+  \caption{Character and word length distributions of training comments}
+  \label{fig:lengths}
+\end{figure}
+
+\section{Model Architectures}
+
+Three pre-trained language models were selected, chosen to be as different from each other as possible: a monolingual Bangla encoder, a general-purpose English decoder, and a small multilingual large language model adapted with parameter-efficient fine-tuning.
+
+\subsection{Transformer Background}
+
+All three models are instances of the transformer architecture \cite{vaswani2017}, which replaces recurrence with stacked self-attention. For an input matrix of queries $Q$, keys $K$ and values $V$, scaled dot-product attention computes
+\begin{equation}
+  \operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V,
+  \label{eq:attention}
+\end{equation}
+where $d_k$ is the key dimensionality. Encoders such as BERT \cite{devlin2019} condition every token on both the left and right context, which suits classification tasks naturally. Decoders such as GPT-2 \cite{radford2019} attend only to previous tokens and are generative by design, so a classification head has to be attached for discrimination tasks.
+
+\subsection{BanglaBERT}
+
+BanglaBERT \cite{banglabert2022} is a BERT-base style encoder (12 layers, approximately 110M parameters) pre-trained on large Bangla text corpora. In this thesis the checkpoint \texttt{sagorsarker/}\allowbreak\texttt{bangla-bert-base} is augmented with a two-class sequence-classification head and fine-tuned end-to-end. Because its pre-training distribution matches the Bangla-script portion of our data, it serves as the natural monolingual reference model. Its expected weakness on Latin-script Banglish, which related work has noted \cite{raihan2023}, is an explicit hypothesis that this benchmark tests.
+
+\subsection{GPT-2}
+
+GPT-2 \cite{radford2019} is a 124M-parameter decoder-only language model pre-trained on English web text. For classification, a sequence-classification head is attached and the hidden state of the final token is mapped to the two hate classes. GPT-2 has no Bangla or Banglish pre-training whatsoever, which makes it a useful out-of-domain baseline: it measures how far general-purpose English language modelling transfers to code-mixed Bangladeshi discourse.
+
+\subsection{TinyLlama with 4-bit QLoRA}
+
+TinyLlama \cite{jiang2023} is a 1.1B-parameter decoder-only model trained on multilingual corpora. It has substantially more capacity than GPT-2 while still being small enough for a single free GPU. Full fine-tuning of 1.1B parameters is impractical on a Tesla T4, so the model is adapted with QLoRA \cite{dettmers2023}: the frozen base weights are quantised to 4-bit NormalFloat precision, while small low-rank adapter matrices (the LoRA mechanism of Hu et al. \cite{hu2021}) are trained in higher precision on top of every attention and feed-forward projection. Gradient checkpointing is enabled to fit the computation into GPU memory. The net effect is that QLoRA trains only a tiny fraction of the parameters while keeping the capacity of the full model available.
+
+Table~\ref{tab:models} compares the three architectures.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Fine-tuned models compared in this thesis}
+  \label{tab:models}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{@{} l l l X X @{}}
+    \toprule
+    \textbf{Model} & \textbf{Type} & \textbf{Params} & \textbf{Base checkpoint} & \textbf{Training method} \\
+    \midrule
+    BanglaBERT & Encoder & $\sim$110M & \texttt{sagorsarker/}\allowbreak\texttt{bangla-bert-base} & Full fine-tuning \\
+    GPT-2 & Decoder & 124M & \texttt{gpt2} & Full fine-tuning \\
+    TinyLlama & Decoder LLM & 1.1B & \texttt{TinyLlama/}\allowbreak\texttt{TinyLlama-}\allowbreak\texttt{1.1B-}\allowbreak\texttt{Chat-v1.0} & 4-bit QLoRA \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Training Configuration}
+
+All models are trained with the Hugging Face Transformers Trainer \cite{wolf2020} under one shared configuration so that the comparison stays fair. Table~\ref{tab:hyper} lists the hyper-parameters common to every run, and Table~\ref{tab:permodel} lists the per-model settings that hardware constraints dictated.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Shared training hyper-parameters}
+  \label{tab:hyper}
+  \begin{tabularx}{\textwidth}{@{} l X @{}}
+    \toprule
+    \textbf{Setting} & \textbf{Value} \\
+    \midrule
+    Training epochs & 3 \\
+    Maximum sequence length & 192 tokens (truncation) \\
+    Random seed & 42 (weights and data order) \\
+    Optimiser & AdamW with weight decay 0.01 \\
+    Learning-rate schedule & Linear warm-up, warm-up ratio 0.06 \\
+    Mixed precision & FP16 (when CUDA is available) \\
+    Evaluation / save strategy & Per epoch; keep the 2 best checkpoints \\
+    Checkpoint selection & Highest validation macro-F1 \\
+    Logging interval & 100 steps \\
+    Threshold selection & Swept on validation to maximise macro-F1 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Per-model batch and learning-rate settings}
+  \label{tab:permodel}
+  \footnotesize
+  \begin{tabular}{@{} lrrrrr @{}}
+    \toprule
+    \textbf{Model} & \textbf{Train batch} & \textbf{Eval batch} & \textbf{Grad.\ accum.} & \textbf{Effective batch} & \textbf{Learning rate} \\
+    \midrule
+    BanglaBERT & 16 & 32 & 1 & 16 & $2\times10^{-5}$ \\
+    GPT-2 & 8 & 16 & 1 & 8 & $2\times10^{-5}$ \\
+    TinyLlama & 2 & 2 & 8 & 16 & $1\times10^{-4}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent Two choices in this configuration are worth a sentence each. The learning rate for the quantised TinyLlama adapters ($1\times10^{-4}$) is five times higher than for full fine-tuning ($2\times10^{-5}$), following the QLoRA recipe \cite{dettmers2023}. And the decision threshold on the hate-class probability is not fixed at 0.50: each model gets the threshold that maximises macro-F1 on the internal validation split, which produced 0.55 for BanglaBERT, 0.95 for GPT-2 and 0.57 for TinyLlama. All experiments ran on Google Colab with a single Tesla T4 GPU, and three epochs per model kept each run inside a single session.
+
+\section{Evaluation Metrics}
+
+The test set is nearly balanced while the training set is hate-majority, so accuracy on its own would be misleading. We therefore report the full standard suite. With $\mathrm{TP}$, $\mathrm{TN}$, $\mathrm{FP}$ and $\mathrm{FN}$ denoting true positives, true negatives, false positives and false negatives:
+\begin{equation}
+  \mathrm{Accuracy} = \frac{\mathrm{TP}+\mathrm{TN}}{N},
+  \qquad
+  \mathrm{Precision} = \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},
+  \label{eq:accprec}
+\end{equation}
+\begin{equation}
+  \mathrm{Recall} = \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},
+  \qquad
+  F_1 = \frac{2 \cdot \mathrm{Precision} \cdot \mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}.
+  \label{eq:recallf1}
+\end{equation}
+Macro-F1, the unweighted mean of the $F_1$ scores of both classes, is our primary ranking metric because it punishes a model that predicts only one class. Balanced accuracy is the mean of the per-class recalls. The confusion matrix reports counts of $\mathrm{TN}$, $\mathrm{FP}$, $\mathrm{FN}$ and $\mathrm{TP}$ explicitly, and the area under the receiver operating characteristic curve (ROC AUC) summarises ranking quality across thresholds. Inter-annotator reliability is reported separately through Fleiss' Kappa, Eq.~\eqref{eq:kappa}.
+
+\section{Tools and Technologies}
+
+Table~\ref{tab:tools} lists the software stack. All training and evaluation code was written as reproducible Colab notebooks; the dataset was managed in structured spreadsheets, and the final models were wrapped in an interactive widget for live inference.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tools and technologies used}
+  \label{tab:tools}
+  \small
+  \begin{tabularx}{\textwidth}{@{} l X @{}}
+    \toprule
+    \textbf{Component} & \textbf{Tool} \\
+    \midrule
+    Programming language & Python 3 (Google Colab runtime) \\
+    Deep learning framework & PyTorch with CUDA on Tesla T4 \\
+    Model library & Hugging Face Transformers 4.46+ \cite{wolf2020} \\
+    Parameter-efficient tuning & PEFT (LoRA/QLoRA adapters) \\
+    Quantisation & bitsandbytes 4-bit NF4 \\
+    Classical ML & scikit-learn 1.2+ \cite{pedregosa2011} (metrics, baselines utilities) \\
+    Data handling & pandas, NumPy \\
+    Annotation statistics & statsmodels (Fleiss' Kappa) \\
+    Experiment tracking & Notebook cells, Drive-saved run folders \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Ethical Considerations}
+
+Working with hate speech carries responsibilities that go beyond accuracy numbers, and three issues were addressed explicitly.
+
+\textbf{Annotator well-being.} The three annotators were exposed to abusive and hateful content for the whole duration of the labelling process. Labelling was therefore carried out voluntarily, in short sessions, with the option to pause or skip individual batches; no annotator was required to label content targeting their own identity group.
+
+\textbf{Privacy and data governance.} Only publicly visible comment text was collected. Usernames, profile identifiers, thread identifiers and any other personally identifying information were stripped before storage, so released instances cannot be traced back to their authors. The corpus is intended for research and educational use only; redistribution outside the research context, use for user surveillance, or use to build targeted harassment tools is explicitly out of scope.
+
+\textbf{Downstream misuse and fairness.} Automated moderation systems can fail in both directions: false negatives leave harmful content online, while false positives silence legitimate speech, counter-speech and marginalised voices. The error analysis in Chapter 3 documents both failure modes on this corpus, and the live predictor is designed as a decision-support tool that reports probabilities rather than irreversible verdicts. Any deployment built on this benchmark should keep a human reviewer in the loop and monitor per-language and per-category error rates.
+
+\section{Summary}
+
+To recap, this chapter covered a 64,652-comment raw corpus from six platforms, a three-annotator protocol that reached Fleiss' Kappa 0.9275, a leakage-controlled splitting pipeline producing 51,149/5,684/6,418 partitions, a five-dimensional exploratory analysis that exposed a major language shift between training and test data, and a unified fine-tuning configuration for BanglaBERT, GPT-2 and TinyLlama with validation-tuned thresholds. Chapter 3 reports what these experiments produced and examines the models' behaviour in depth.

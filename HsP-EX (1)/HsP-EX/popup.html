@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body {
+      width: 300px;
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans Bengali", Arial, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    header {
+      background: #0e544a;
+      color: #fff;
+      padding: 14px 16px 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-size: 11px;
+      opacity: 0.85;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 13px;
+    }
+    .row label { font-weight: 600; }
+    .switch {
+      position: relative;
+      width: 42px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input { display: none; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 11px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    input:checked + .slider { background: #0e544a; }
+    input:checked + .slider::before { transform: translateX(20px); }
+
+    .stats {
+      display: flex;
+      gap: 8px;
+      padding: 14px 16px;
+    }
+    .stat {
+      flex: 1;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      text-align: center;
+      padding: 10px 4px;
+    }
+    .stat .num { font-size: 22px; font-weight: 700; }
+    .stat .lbl { font-size: 10px; color: #64748b; margin-top: 2px; }
+    .stat.hate .num { color: #dc2626; }
+    .stat.ok .num { color: #16a34a; }
+    .stat.total .num { color: #0e544a; }
+
+    .actions { padding: 0 16px 12px; display: flex; gap: 8px; }
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #0e544a;
+      color: #fff;
+    }
+    button.secondary { background: #e2e8f0; color: #334155; }
+    button:active { transform: scale(0.98); }
+
+    .api { display: flex; gap: 8px; padding: 10px 16px 0; background: #fff; }
+  .api input {
+    flex: 1; border: 1px solid #cbd5e1; border-radius: 7px;
+    padding: 8px 10px; font-size: 12px; font-family: monospace; color: #0f172a;
+  }
+  .api button { flex: 0 0 auto; padding: 8px 14px; font-size: 12px; }
+
+  .thr { padding: 12px 16px; background: #fff; border-top: 1px solid #e2e8f0; }
+    .thr .head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+    .thr .val { color: #0e544a; }
+    input[type="range"] { width: 100%; accent-color: #0e544a; }
+
+    .note {
+      padding: 10px 16px 14px;
+      font-size: 10.5px;
+      color: #64748b;
+      line-height: 1.5;
+    }
+    .status { font-size: 11px; padding: 6px 16px 0; }
+    .status.err { color: #dc2626; }
+    .status.ok { color: #16a34a; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>HsP-EX</h1>
+    <p>Hate Speech Patrol — Extension</p>
+  </header>
+
+  <div class="row">
+    <label for="toggle">এক্সটেনশন চালু / বন্ধ</label>
+    <label class="switch" for="toggle">
+      <input type="checkbox" id="toggle" checked />
+      <span class="slider" id="slider"></span>
+    </label>
+  </div>
+
+  <div class="row">
+    <label for="apiToggle">মডেল API (BanglaBERT সার্ভার)</label>
+    <label class="switch" for="apiToggle">
+      <input type="checkbox" id="apiToggle" />
+      <span class="slider" id="apiSlider"></span>
+    </label>
+  </div>
+
+  <div class="api">
+    <input type="text" id="apiUrl" placeholder="http://127.0.0.1:8000" spellcheck="false" />
+    <button id="testApi" class="secondary">যাচাই</button>
+  </div>
+  <div class="status" id="apiStatus">মডেল API বন্ধ — চলছে অন-ডিভাইস লেক্সিকন ইঞ্জিন।</div>
+
+  <div class="status" id="status">পাতা স্ক্যান করা হচ্ছে…</div>
+
+  <div class="stats">
+    <div class="stat hate"><div class="num" id="hate">0</div><div class="lbl">HATE</div></div>
+    <div class="stat ok"><div class="num" id="non">0</div><div class="lbl">NON-HATE</div></div>
+    <div class="stat total"><div class="num" id="total">0</div><div class="lbl">মোট ব্যাজ</div></div>
+  </div>
+
+  <div class="actions">
+    <button id="rescan">আবার স্ক্যান করুন</button>
+    <button id="toggle2" class="secondary">ব্যাজ লুকান</button>
+  </div>
+
+  <div class="thr">
+    <div class="head"><span>Threshold (কত থেকে HATE)</span><span class="val" id="thrval">0.50</span></div>
+    <input type="range" id="thr" min="0.2" max="0.9" step="0.05" value="0.5" />
+  </div>
+
+  <div class="note">
+    লেক্সিকন-ভিত্তিক অন-ডিভাইস ক্লাসিফায়ার (বাংলা / Banglish / ইংরেজি) — থিসিসের
+    মডেল পরে API হিসেবে যুক্ত করা যাবে। হোভার করলে স্কোর ও matched শব্দ দেখা যাবে।
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

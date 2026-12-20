@@ -1,0 +1,446 @@
+\documentclass[12pt, a4paper, oneside]{book}
+
+% ==============================================================================
+% 1. PAGE GEOMETRY & MARGINS
+% A4 paper; Left = 1.5 in, Right = 0.7 in, Top = 1.0 in, Bottom = 1.5 in
+% ==============================================================================
+\usepackage[
+    a4paper,
+    left=1.5in,
+    right=0.7in,
+    top=1.0in,
+    bottom=1.5in
+]{geometry}
+
+% ==============================================================================
+% 2. FONT & TYPOGRAPHY (Times New Roman / Nimbus Roman equivalent for pdfLaTeX)
+% ==============================================================================
+\usepackage{mathptmx} % Times New Roman font for text and math
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{setspace}
+\onehalfspacing % Clean 1.5 line spacing for thesis readability
+
+% ==============================================================================
+% 3. PACKAGES FOR GRAPHICS, TABLES, MATH & REFERENCES
+% ==============================================================================
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{multirow}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% Allow a little extra stretching in lines to avoid small overfull boxes
+\setlength{\emergencystretch}{1.5em}
+
+% Numbering: figures, tables and equations as chapter.figure
+\numberwithin{figure}{chapter}
+\numberwithin{table}{chapter}
+\numberwithin{equation}{chapter}
+
+% ==============================================================================
+% 4. CHAPTER & SECTION HEADING FORMATTING
+% Chapter title: 18pt Bold; Section: 14pt Bold; Subsection: 12pt Bold
+% ==============================================================================
+\titleformat{\chapter}[display]
+  {\normalfont\fontsize{18}{22}\bfseries}
+  {\chaptertitlename\ \thechapter}
+  {8pt}
+  {\fontsize{18}{22}\bfseries}
+\titlespacing*{\chapter}{0pt}{-10pt}{20pt}
+
+\titleformat{\section}
+  {\normalfont\fontsize{14}{18}\bfseries}
+  {\thesection}
+  {1em}
+  {}
+
+\titleformat{\subsection}
+  {\normalfont\fontsize{12}{15}\bfseries}
+  {\thesubsection}
+  {1em}
+  {}
+
+% ==============================================================================
+% 5. HEADERS & FOOTERS (Page Numbers centered at bottom)
+% ==============================================================================
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\thepage}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\thepage}
+}
+
+% ==============================================================================
+% 6. STUDENT & THESIS DETAILS (EDIT ONLY THIS SECTION FOR METADATA)
+% ==============================================================================
+\newcommand{\ThesisTitle}{Developing a Benchmark Dataset for Multilingual and Code-Mixed Hate Speech Detection on Social Media}
+\newcommand{\ThesisType}{Thesis}
+\newcommand{\DegreeName}{Bachelor of Science}
+\newcommand{\DepartmentName}{Department of Computer Science and Engineering}
+\newcommand{\UniversityName}{Shanto-Mariam University of Creative Technology}
+
+% Group members (cover page listing)
+\newcommand{\StudentOne}{MD Haisam Hoque}
+\newcommand{\RollOne}{223071114}
+\newcommand{\StudentTwo}{Eka Mondol Tithi}
+\newcommand{\RollTwo}{223071122}
+\newcommand{\StudentThree}{Jannatul Tanzela}
+\newcommand{\RollThree}{223071140}
+
+% Combined forms (used inside certificates / abstract text)
+\newcommand{\StudentName}{MD Haisam Hoque, Eka Mondol Tithi and Jannatul Tanzela}
+\newcommand{\StudentRoll}{223071114, 223071122 and 223071140}
+
+\newcommand{\SubmissionDate}{December, 2026}
+
+\newcommand{\SupervisorName}{Md. Akram Hossain}
+\newcommand{\SupervisorDesignation}{Lecturer}
+
+\newcommand{\ExternalName}{[External Member's Name]}
+\newcommand{\ExternalDesignation}{[Designation]}
+
+\newcommand{\HeadName}{Faisal Imran}
+\newcommand{\HeadDesignation}{Head (In-Charge)}
+
+% ==============================================================================
+% 7. HELPER MACRO FOR UNNUMBERED FRONT-MATTER HEADINGS (18pt Bold)
+% ==============================================================================
+\newcommand{\frontsection}[1]{%
+  \cleardoublepage
+  \phantomsection
+  \addcontentsline{toc}{chapter}{#1}
+  {\noindent\fontsize{18}{22}\bfseries #1\par}
+  \vspace{14pt}
+}
+
+% ==============================================================================
+% BEGIN DOCUMENT
+% ==============================================================================
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% COVER / TOP PAGE (Unnumbered)
+% ------------------------------------------------------------------------------
+\begin{titlepage}
+  \centering
+  \IfFileExists{logo.png}{%
+    \includegraphics[width=0.25\textwidth]{logo.png}\par
+  }{%
+    \framebox{\parbox[c][3.2cm][c]{0.45\textwidth}{\centering\textbf{SMUCT LOGO PLACEHOLDER}\\{\small Save your logo as \texttt{logo.png} in this folder}}}\par
+  }
+  \vspace{0.6cm}
+
+  {\fontsize{20}{25}\bfseries \MakeUppercase{\ThesisTitle}\par}
+  \vspace{0.6cm}
+
+  {\fontsize{12}{16}\selectfont
+    A \ThesisType\ Submitted in Partial\\
+    fulfillment for the requirement of the\\
+    Degree of\\
+    \textbf{\DegreeName}\\
+    in\\
+    \textbf{Computer Science and Engineering}\par
+  }
+  \vspace{0.5cm}
+
+  {\fontsize{12}{16}\selectfont
+    by\\
+    \vspace{0.2cm}
+    \textbf{\StudentOne}\\
+    Roll No. \RollOne\\[0.1cm]
+    \textbf{\StudentTwo}\\
+    Roll No. \RollTwo\\[0.1cm]
+    \textbf{\StudentThree}\\
+    Roll No. \RollThree\\[0.2cm]
+    to the\par
+  }
+  \vspace{0.3cm}
+
+  {\fontsize{14}{18}\selectfont \DepartmentName\par}
+  \vspace{0.3cm}
+  {\fontsize{16}{20}\selectfont \UniversityName\par}
+
+  \vfill
+  {\fontsize{12}{15}\selectfont \SubmissionDate\par}
+\end{titlepage}
+
+% ------------------------------------------------------------------------------
+% FRONT MATTER (Roman Page Numbering: i, ii, iii...)
+% ------------------------------------------------------------------------------
+\frontmatter
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% --- INNER TITLE PAGE (Page i) ---
+\thispagestyle{plain}
+\begin{center}
+  \vspace*{1.2cm}
+  {\fontsize{20}{25}\bfseries \MakeUppercase{\ThesisTitle}\par}
+  \vspace{1.0cm}
+
+  {\fontsize{12}{16}\selectfont
+    A \ThesisType\ Submitted in Partial\\
+    fulfillment for the requirement of the\\
+    degree of\\
+    \textbf{\DegreeName}\\
+    in\\
+    \textbf{Computer Science and Engineering}\par
+  }
+  \vspace{1.0cm}
+
+  {\fontsize{12}{16}\selectfont
+    by\\
+    \vspace{0.3cm}
+    \textbf{\StudentOne}\\
+    Roll No. \RollOne\\[0.15cm]
+    \textbf{\StudentTwo}\\
+    Roll No. \RollTwo\\[0.15cm]
+    \textbf{\StudentThree}\\
+    Roll No. \RollThree\\[0.3cm]
+    to the\par
+  }
+  \vspace{0.4cm}
+
+  {\fontsize{14}{18}\selectfont \DepartmentName\par}
+  \vspace{0.3cm}
+  {\fontsize{16}{20}\selectfont \UniversityName\par}
+
+  \vfill
+  {\fontsize{12}{15}\selectfont \SubmissionDate\par}
+\end{center}
+\clearpage
+
+% --- ACKNOWLEDGEMENT ---
+\frontsection{Acknowledgement}
+
+This thesis has been submitted to the \DepartmentName\ of \UniversityName\ (SMUCT), Dhaka, Bangladesh, for the partial fulfillment of the requirements for the degree of B.Sc. in Computer Science and Engineering. The thesis title regards to ``\textbf{\MakeUppercase{\ThesisTitle}}''.
+
+First of all, we would like to thank our thesis supervisor, \SupervisorName, \SupervisorDesignation, \DepartmentName. Throughout this work he has given us his time, his patience and his advice, often beyond what was formally expected, and the finished book is much better because of it.
+
+We are also grateful to \HeadName\, the Head (In-Charge) of the \DepartmentName\, for his continuous support and encouragement, and for making sure the laboratory facilities we needed were always available to us.
+
+Our thanks go to everyone who helped us along the way, and to the administration of \UniversityName\ for providing an Undergraduate (UG) laboratory good enough to let us run the experimental part of this thesis on our own.
+
+Lastly, we thank our families, who are the most important people in our lives, for their unwavering support throughout this academic journey.
+
+\vspace{2.0cm}
+\noindent
+\begin{tabularx}{\textwidth}{@{} X r @{}}
+  \textbf{\StudentOne}, \textbf{\StudentTwo} & \SubmissionDate \\
+  \textbf{\StudentThree} & SMUCT, Dhaka, Bangladesh \\
+  Roll No. \RollOne, \RollTwo, \RollThree & \\
+\end{tabularx}
+\clearpage
+
+% --- CERTIFICATES ---
+\begin{center}
+  {\fontsize{16}{20}\bfseries CERTIFICATE\par}
+\end{center}
+\vspace{0.3cm}
+\noindent This is to certify that the thesis entitled ``\textbf{\textit{\MakeUppercase{\ThesisTitle}}}'', by \StudentName\ (Roll Nos. \StudentRoll), has been carried out under my direct supervision. To the best of my knowledge, this thesis is an original one and has not been submitted anywhere for any degree or diploma.
+
+\vspace{1.4cm}
+\noindent\textbf{Thesis Supervisor:}\\
+\vspace{0.8cm}
+\noindent.......................................\\
+\textbf{\SupervisorName}\\
+\SupervisorDesignation\\
+\DepartmentName\\
+\UniversityName
+
+\vspace{1.2cm}
+\begin{center}
+  {\fontsize{16}{20}\bfseries CERTIFICATE\par}
+\end{center}
+\vspace{0.3cm}
+\noindent This is to certify that the thesis entitled ``\textbf{\textit{\MakeUppercase{\ThesisTitle}}}'', by \StudentName\ (Roll Nos. \StudentRoll), has been corrected according to my suggestion and guidance as an external. The quality of the thesis is satisfactory.
+
+\vspace{1.4cm}
+\noindent\textbf{External Member:}\\
+\vspace{0.8cm}
+\noindent.......................................\\
+\textbf{\ExternalName}\\
+\ExternalDesignation\\
+\DepartmentName\\
+\UniversityName
+
+\clearpage
+\thispagestyle{plain}
+\begin{center}
+  {\fontsize{16}{20}\bfseries CERTIFICATE\par}
+\end{center}
+\vspace{0.4cm}
+\noindent This is to certify that the thesis entitled ``\ThesisTitle'' by \StudentOne\ (ID: \RollOne), \StudentTwo\ (ID: \RollTwo) and \StudentThree\ (ID: \RollThree) has been carried out under the direct supervision of \SupervisorName. This thesis has been carried out according to the Department of Computer Science \& Engineering / Department of Computer Science \& Information Technology of \UniversityName\ guidelines.
+
+\vspace{1.6cm}
+\noindent\textbf{Head of The Department}\\
+\vspace{0.9cm}
+\noindent.......................................\\
+\textbf{\HeadName}\\
+\HeadDesignation,\\
+\DepartmentName\\
+\UniversityName
+\clearpage
+
+% --- ABSTRACT ---
+\frontsection{Abstract}
+
+Hate speech on social media has become a serious threat to healthy online discourse, yet most of the available research data still covers English or a single language variety. This thesis presents a benchmark dataset for multilingual and code-mixed hate speech detection, collected from six major social media platforms. The dataset contains 58,230 training comments and 6,422 test comments written in Bangla, Romanized Bangla (Banglish) and English. Three annotators labelled the data independently, reaching a Fleiss' Kappa of 0.9275, and seventeen hate categories were recorded. After cleaning, de-duplication and removal of train--test leakage, the corpus was split into 51,149 training, 5,684 validation and 6,418 test instances. On top of this data we benchmark three pre-trained language models---BanglaBERT, GPT-2 and TinyLlama (4-bit QLoRA)---using one shared fine-tuning protocol and decision thresholds tuned on validation. TinyLlama gives the best macro-F1 of 0.5121 with an accuracy of 0.5620, while GPT-2 and BanglaBERT reach 0.5609 and 0.5352 accuracy. Examining the large gap between validation and test performance, we find a clear language and category distribution shift: the test set is 82.9\% Bangla script and contains categories that were rarely seen during training. Together, the dataset, the annotation protocol and the error analysis offer a demanding evaluation bed for future work on multilingual and code-mixed hate speech.
+
+\vspace{0.6cm}
+\noindent\textbf{Keywords:} Hate speech detection, benchmark dataset, multilingual, code-mixed, Banglish, transformer models
+\clearpage
+
+% --- TABLE OF CONTENTS ---
+\renewcommand{\contentsname}{Contents}
+\renewcommand{\cfttoctitlefont}{\fontsize{18}{22}\bfseries}
+\tableofcontents
+\clearpage
+
+% --- LIST OF FIGURES ---
+\renewcommand{\listfigurename}{List of Figures}
+\renewcommand{\cftloftitlefont}{\fontsize{18}{22}\bfseries}
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+\clearpage
+
+% --- LIST OF TABLES ---
+\renewcommand{\listtablename}{List of Tables}
+\renewcommand{\cftlottitlefont}{\fontsize{18}{22}\bfseries}
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+\clearpage
+
+% --- LIST OF ABBREVIATIONS ---
+\frontsection{List of Abbreviations}
+\begin{tabular}{@{} p{3.2cm} l @{}}
+  \textbf{BERT} & Bidirectional Encoder Representations from Transformers \\
+  \textbf{CSE} & Computer Science and Engineering \\
+  \textbf{EDA} & Exploratory Data Analysis \\
+  \textbf{GPT} & Generative Pre-trained Transformer \\
+  \textbf{GPU} & Graphics Processing Unit \\
+  \textbf{LLM} & Large Language Model \\
+  \textbf{LoRA} & Low-Rank Adaptation \\
+  \textbf{ML} & Machine Learning \\
+  \textbf{NLP} & Natural Language Processing \\
+  \textbf{QLoRA} & Quantized Low-Rank Adaptation \\
+  \textbf{ROC AUC} & Area Under the Receiver Operating Characteristic Curve \\
+  \textbf{SMUCT} & Shanto-Mariam University of Creative Technology \\
+  \textbf{UN} & United Nations \\
+  \textbf{UG} & Undergraduate \\
+\end{tabular}
+\clearpage
+
+% --- LIST OF SYMBOLS ---
+\frontsection{List of Symbols}
+\begin{tabular}{@{} p{3.2cm} l @{}}
+  $\kappa$ & Fleiss' kappa (inter-rater agreement) \\
+  $\theta$ & Decision threshold of a classifier \\
+  $P$ & Precision \\
+  $R$ & Recall \\
+  $F_1$ & F1 score (harmonic mean of precision and recall) \\
+  $y$ & Ground-truth class label \\
+  $\hat{y}$ & Predicted class label \\
+  $N$ & Number of samples \\
+\end{tabular}
+\clearpage
+
+% --- PUBLICATIONS ---
+\frontsection{Publications}
+\noindent As of the submission of this thesis book, no research paper has been published or sent for review based on this work.
+\clearpage
+
+% ------------------------------------------------------------------------------
+% MAIN MATTER (Arabic Page Numbering: 1, 2, 3...)
+% Total thesis length: Minimum 50 pages, Maximum 100 pages
+% ------------------------------------------------------------------------------
+\mainmatter
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ==============================================================================
+% CHAPTERS (separate files)
+% ==============================================================================
+\input{ch1_intro}
+\input{ch2_methodology}
+\input{ch3_results}
+\input{ch4_conclusion}
+
+% ==============================================================================
+% REFERENCES (IEEE Format)
+% ==============================================================================
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\bibliographystyle{IEEEtran}
+
+\begin{thebibliography}{99}
+\bibitem{datareportal2025} DataReportal, ``Digital 2025: Bangladesh,'' 2025. [Online]. Available: \url{https://datareportal.com/reports/digital-2025-bangladesh}
+
+\bibitem{un2019} United Nations, ``United Nations Strategy and Plan of Action on Hate Speech,'' 2019. [Online]. Available: \url{https://www.un.org/en/hate-speech}
+
+\bibitem{waseem2016} Z. Waseem and T. Hovy, ``Hateful or offensive? What's in a label?'' in \textit{Proc. Conf. Empirical Methods Natural Language Process. (EMNLP)}, 2016, pp. 752--762.
+
+\bibitem{davidson2017} T. Davidson, D. Warmsley, M. Macy, and C. Weber, ``Automated hate speech detection and the problem of offensive language,'' in \textit{Proc. Int. Conf. Weblogs Social Media (ICWSM)}, 2017, pp. 511--515.
+
+\bibitem{founta2018} A. Founta et al., ``Large scale crowd-sourced detection of abusive language,'' in \textit{Proc. Int. Conf. Language Resources and Evaluation (LREC)}, 2018, pp. 3016--3023.
+
+\bibitem{jones1972} K. Sparck Jones, ``A statistical interpretation of term specificity,'' \textit{J. Documentation}, vol. 28, no. 1, pp. 11--21, 1972.
+
+\bibitem{cortes1995} C. Cortes and V. Vapnik, ``Support-vector networks,'' \textit{Mach. Learn.}, vol. 20, no. 3, pp. 273--297, 1995.
+
+\bibitem{romim2022} N. Romim, M. Ahmed, M. S. Islam, A. S. Sharma, H. Talukder, and M. R. Amin, ``BD-SHS: A benchmark dataset for learning to detect online Bangla hate speech in different social contexts,'' in \textit{Proc. Int. Conf. Language Resources and Evaluation (LREC)}, Marseille, France, 2022, pp. 5153--5162.
+
+\bibitem{karim2021} M. R. Karim, S. K. Dey, T. Islam, S. Sarker, M. H. Menon, and K. H. Subrota, ``DeepHateExplainer: Explainable hate speech detection in under-resourced Bengali language,'' in \textit{Proc. IEEE Int. Conf. Data Science and Advanced Analytics (DSAA)}, Porto, Portugal, 2021, doi: 10.1109/DSAA53316.2021.9564230.
+
+\bibitem{raihan2023} M. N. Raihan, U. H. Tanmoy, A. B. Islam, K. North, T. Ranasinghe, A. Anastasopoulos, and M. Zampieri, ``Offensive language identification in transliterated and code-mixed Bangla,'' \textit{arXiv preprint arXiv:2311.15023}, 2023.
+
+\bibitem{haider2025} F. Haider, F. T. Shifat, M. F. Ishmam, D. D. Barua, M. S. U. Rahman Sourove, M. Fahim, and M. F. Alam, ``BanTH: A multi-label hate speech detection dataset for transliterated Bangla,'' in \textit{Proc. Findings Assoc. Comput. Linguistics: NAACL 2025}, 2025.
+
+\bibitem{deb2026} D. Deb, M. K. Ghosh, M. F. Rabbi, D. Saha, O. Jyoti, and P. G. Tarapdar, ``Banglish hate speech detection: A benchmark dataset and comparative framework for binary and multi-class classification,'' in \textit{Proc. IEEE 2nd Int. Conf. Quantum Photonics, Artificial Intelligence and Networking (QPAIN)}, 2026, pp. 1--6.
+
+\bibitem{fayaz2025} A. H. Fayaz, M. S. Uddin, R. U. Bhuiyan, Z. Sultana, M. S. Islam, B. Paul, T. Muhammad, and S. Manzoor, ``BIDWESH: A Bangla regional based hate speech detection dataset,'' \textit{arXiv preprint arXiv:2507.16183}, 2025.
+
+\bibitem{vaswani2017} A. Vaswani et al., ``Attention is all you need,'' in \textit{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2017, pp. 5998--6008.
+
+\bibitem{devlin2019} J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, ``BERT: Pre-training of deep bidirectional transformers for language understanding,'' in \textit{Proc. Conf. North American Chapter Assoc. Comput. Linguistics: Human Language Technologies (NAACL-HLT)}, 2019, pp. 4171--4186.
+
+\bibitem{radford2019} A. Radford, J. Wu, R. Child, D. Luan, D. Amodei, and I. Sutskever, ``Language models are unsupervised multitask learners,'' OpenAI, Tech. Rep., 2019.
+
+\bibitem{jiang2023} Z. Jiang, A. Pyysalo, J. Bibo, Y. Kao, K. Kozareva, and S. Zhong, ``TinyLlama: An open-source small language model,'' \textit{arXiv preprint arXiv:2310.06694}, 2023.
+
+\bibitem{hu2021} E. J. Hu et al., ``LoRA: Low-rank adaptation of large language models,'' \textit{arXiv preprint arXiv:2106.09685}, 2021.
+
+\bibitem{dettmers2023} T. Dettmers, A. Pagnoni, A. Holtzman, and L. Zettlemoyer, ``QLoRA: Efficient finetuning of quantized LLMs,'' in \textit{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 36, 2023.
+
+\bibitem{banglabert2022} sagorsarker, ``bangla-bert-base: Pre-trained Bangla BERT model,'' Hugging Face, 2022. [Online]. Available: \url{https://huggingface.co/sagorsarker/bangla-bert-base}
+
+\bibitem{fleiss1971} J. L. Fleiss, ``Measuring nominal scale agreement among many raters,'' \textit{Psychol. Bull.}, vol. 76, no. 5, pp. 378--382, 1971.
+
+\bibitem{wolf2020} T. Wolf et al., ``Transformers: State-of-the-art natural language processing,'' in \textit{Proc. Conf. Empirical Methods in Natural Language Processing: System Demonstrations}, 2020, pp. 38--45.
+
+\bibitem{pedregosa2011} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+% ==============================================================================
+% APPENDIX (Optional)
+% ==============================================================================
+\appendix
+\input{appendix}
+
+\end{document}

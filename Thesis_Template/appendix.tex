@@ -1,0 +1,124 @@
+\chapter{Annotation Guidelines and Dataset Schema}
+
+This appendix records the annotation instructions, the dataset schema and a few representative instances of the benchmark corpus, so that the labels reported in this book can be checked and reproduced by anyone interested.
+
+\section{Annotation Instructions}
+
+Three annotators independently labelled every comment in the training set. They were instructed to assign:
+\begin{itemize}
+  \item \textbf{Label 1 (Hate):} if the comment attacks, demeans, threatens or incites discrimination or hatred against a person or an identifiable group on the grounds of gender, religion, ethnicity, nationality, political affiliation, social class, occupation, student status, celebrity status, body appearance or similar identity characteristics;
+  \item \textbf{Label 0 (Non-hate):} if the comment is neutral, positive, supportive, counter-speech, or merely offensive without targeting an identifiable group (for example, generic profanity or personal quarrels).
+\end{itemize}
+\noindent For each comment the annotators also recorded the language or script variety used (Bangla, Banglish or English), the hate category where applicable, the source platform and the content type (text, image or video post). The final label \texttt{is\_hate} was obtained by majority vote of the three annotators; the majority vote agreed with the recorded consensus label on 100\% of the rows. All three annotators agreed on 55,155 of 58,230 comments (94.72\%), and the remaining 3,075 comments (5.28\%) were settled by majority vote. Fleiss' Kappa over the three annotator columns is 0.9275 \cite{fleiss1971}.
+
+\section{Dataset Schema}
+
+Table~\ref{tab:schema} lists the fields of the released files. Raw header spellings (\texttt{lable}, \texttt{Tergeted Group}) are retained for compatibility with the original collection sheets.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Fields of the benchmark dataset files}
+  \label{tab:schema}
+  \small
+  \begin{tabularx}{\textwidth}{@{} l X @{}}
+    \toprule
+    \textbf{Field} & \textbf{Description} \\
+    \midrule
+    \texttt{Comment} / \texttt{Hate} & The comment text (training / test file) \\
+    \texttt{tanjila}, \texttt{tithi}, \texttt{haisam} & Independent binary labels of the three annotators \\
+    \texttt{is\_hate} / \texttt{lable} & Final hate label after majority vote (1 = hate, 0 = non-hate) \\
+    \texttt{Type of Comment} & Language variety: Bangla, Banglish or English \\
+    \texttt{Hate Category} & Fine-grained hate category (17 values) \\
+    \texttt{Tergeted Group} & Targeted group of the hate comment (test file) \\
+    \texttt{platform} & Source platform: Facebook, YouTube, Instagram, TikTok, Twitter or LinkedIn \\
+    \texttt{Post or Video} & Content type: post text, post image, video only, video and text, etc. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Hate Category Glossary}
+
+Table~\ref{tab:categories} summarises the seventeen hate categories used during annotation.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hate category glossary with training-set frequencies}
+  \label{tab:categories}
+  \small
+  \begin{tabularx}{\textwidth}{@{} l X r @{}}
+    \toprule
+    \textbf{Category} & \textbf{Scope} & \textbf{Count} \\
+    \midrule
+    Gender & Comments attacking a person or group by gender or gender identity & 8,005 \\
+    National & Hatred towards a nation, migrants or national identity & 7,003 \\
+    Ethnic & Ethnicity, race and tribal identity based hate & 6,746 \\
+    Political & Attacks tied to political parties, leaders or activism & 6,233 \\
+    Class & Social class, income or occupational status based hate & 5,175 \\
+    Celebrity & Targeted harassment of public figures and celebrities & 5,126 \\
+    General & Generalised abuse without a specific identity category & 4,778 \\
+    Sports & Teams, players and supporters of sports & 4,715 \\
+    Religious & Religion, faith and religious identity based hate & 4,375 \\
+    Student & Students, examinees and academic institutions & 3,981 \\
+    People \& Blogs & Ordinary individuals, vloggers and content creators & 637 \\
+    Entertainment & Film, music and entertainment industry targets & 393 \\
+    Body Shaming & Appearance, weight and body-based ridicule & 343 \\
+    News \& Politics & News outlets, journalists and political reporting & 160 \\
+    Origin & Regional, birthplace and origin based derision & 93 \\
+    International & International actors and cross-border topics & 41 \\
+    Object & Non-person targets such as organisations or objects & 35 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Example Instances}
+
+Table~\ref{tab:examples} presents representative instances. Bangla-script examples are given in English translation (marked \emph{translated}); the originals remain in the released files.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Representative instances of the benchmark dataset}
+  \label{tab:examples}
+  \small
+  \begin{tabularx}{\textwidth}{@{} p{5.6cm} l l l @{}}
+    \toprule
+    \textbf{Comment} & \textbf{Language} & \textbf{Category} & \textbf{Label} \\
+    \midrule
+    ``These commenters are nothing but corrupt.'' & English & General & Hate \\
+    ``I get angry as soon as I see immigrants; they are all aggressive.'' \emph{(translated)} & Bangla & National & Hate \\
+    ``trans der o same fundamental human needs ache.'' & Banglish & --- & Non-hate \\
+    ``Judging someone only because they are Pakistanis is unfair. Agree.'' & English & --- & Non-hate \\
+    ``Workers also have the same basic human needs.'' \emph{(translated)} & Bangla & --- & Non-hate \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\noindent After majority voting, the training set contains 34,147 hate and 24,083 non-hate comments, while the official test set contains 3,305 hate and 3,113 non-hate comments. Annotator-level hate rates were 34,049 (Tanjila), 33,687 (Tithi) and 34,470 (Haisam), another sign that the three annotators worked consistently.
+
+\chapter{Reproduction Guide}
+
+This appendix describes the artefacts that accompany this thesis, so that every reported number can be traced back to where it came from.
+
+\section{Repository Layout}
+
+The project artefacts are organised as follows:
+\begin{itemize}
+  \item \textbf{Dataset files:} \texttt{Hate Speech - Train.csv} (58,230 rows, 9 columns) and \texttt{Hate Speech - Test data.csv} (6,422 rows, 7 columns), exactly as released in the benchmark folder.
+  \item \textbf{Notebooks:} \texttt{Hate Speech.ipynb} for exploratory analysis and agreement statistics; \texttt{Benchmark\_4Model.ipynb} for dataset audit, cleaning, splitting and the fine-tuning harness of BanglaBERT and GPT-2; \texttt{TinyLlama\_Benchmark.ipynb} for the 4-bit QLoRA run.
+  \item \textbf{Figures:} the result screenshots of the training logs and the live predictor that back Figures~\ref{fig:agreement}, \ref{fig:curves}, \ref{fig:models}, \ref{fig:confusion} and \ref{fig:live}.
+  \item \textbf{Thesis source:} the LaTeX sources of this book and the generated PDF.
+\end{itemize}
+
+\section{Notebook Workflow}
+
+The three notebooks implement the pipeline of Figure~\ref{fig:pipeline} in order:
+
+\begin{enumerate}
+  \item \textbf{Audit and analysis.} Loads both CSVs, recomputes the majority-vote label (verified to match \texttt{is\_hate} on 100\% of rows), reports the 94.72\% three-way agreement and Fleiss' Kappa of 0.9275, and produces all distribution plots used in Section 2.4.
+  \item \textbf{Cleaning and splitting.} Applies NFKC normalisation for duplicate keys, removes two duplicate rows and 1,395 train--test overlapping comments, then writes the 51,149/5,684/6,418 partitions.
+  \item \textbf{Fine-tuning.} For each model: tokenize to 192 tokens, train for three epochs with the settings of Tables~\ref{tab:hyper} and~\ref{tab:permodel}, select the best checkpoint by validation macro-F1, sweep the decision threshold on validation, and evaluate once on the official test set.
+  \item \textbf{Inference.} Loads the saved checkpoint, prints the confusion matrix and classification report, and exposes the interactive widget used for Figure~\ref{fig:live}.
+\end{enumerate}
+
+\section{Saved Run Artefacts}
+
+Each training run writes a dated folder (for example \texttt{run\_20261217\_191259} for the BanglaBERT and GPT-2 runs and \texttt{run\_20261218\_062045} for TinyLlama) containing the fine-tuned checkpoint directory, a \texttt{metadata.json} with the tuned thresholds (0.55, 0.95 and 0.57) and model paths, and a per-model test breakdown CSV (for example \texttt{tinyllama\_test\_by\_type.csv}) that records every test prediction with its language variety. Those per-language breakdown files are the raw material for the error analysis of Section 3.9, and they also make it easy to rescore the benchmark per language in future work.

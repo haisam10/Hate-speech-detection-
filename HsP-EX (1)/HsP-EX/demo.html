@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<title>HsP-EX — Demo Feed</title>
+<style>
+  body { font-family: "Segoe UI", "Noto Sans Bengali", Arial, sans-serif;
+         background: #eef1f5; margin: 0; padding: 24px; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { color: #0e544a; font-size: 22px; }
+  .hint { color: #64748b; font-size: 13px; margin-bottom: 18px; }
+  .post { background: #fff; border-radius: 10px; padding: 14px 16px;
+          margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .who { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .who span { color: #64748b; font-weight: 400; font-size: 12px; }
+  .txt { font-size: 15px; line-height: 1.6; }
+  .hspx-badge { display: inline-block; font-size: 11px; font-weight: 700;
+                padding: 1px 8px; border-radius: 10px; margin-left: 6px;
+                vertical-align: middle; color: #fff; }
+  .hspx-hate { background: #dc2626; }
+  .hspx-ok { background: #16a34a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>HsP-EX — ডেমো ফিড</h1>
+  <p class="hint">নিচের মক পোস্টগুলোতে এক্সটেনশনের মতোই ব্যাজ দেখানো হচ্ছে।
+    আসল Facebook-এ extension লোড করলে প্রতিটি পোস্টে এভাবেই দেখাবে।</p>
+
+  <div class="post" data-demo>
+    <div class="who">Rakib H. <span>· আজ সকাল ১০:২৩</span></div>
+    <div class="txt">তোমাদের মতো মাগিরা দেশ ছাড়, নইলে মারব।</div>
+  </div>
+
+  <div class="post" data-demo>
+    <div class="who">Tanvir S. <span>· আজ সকাল ১১:০৫</span></div>
+    <div class="txt">bokchod ei randi ke keno support korcho? marbo tor.</div>
+  </div>
+
+  <div class="post" data-demo>
+    <div class="who">Nusrat J. <span>· আজ দুপুর ১২:৪০</span></div>
+    <div class="txt">go back to your country, you disgusting immigrant terrorist.</div>
+  </div>
+
+  <div class="post" data-demo>
+    <div class="who">Arif M. <span>· আজ দুপুর ১:১৫</span></div>
+    <div class="txt">কাল অফিসে যাব না, বৃষ্টিতে ভেজে গেছি। চা খেয়ে কাজ শেষ করা যাবে।</div>
+  </div>
+
+  <div class="post" data-demo>
+    <div class="who">Sadia K. <span>· আজ বিকেল ৩:৩০</span></div>
+    <div class="txt">The new smartphone has a great camera and battery life, highly recommend!</div>
+  </div>
+</div>
+
+<script src="classifier.js"></script>
+<script>
+  document.querySelectorAll('[data-demo]').forEach(post => {
+    const txt = post.querySelector('.txt').textContent;
+    const { score } = HsPX.classify(txt);
+    const hate = score >= 0.5;
+    const pct = Math.round((hate ? score : 1 - score) * 100);
+    const b = document.createElement('span');
+    b.className = 'hspx-badge ' + (hate ? 'hspx-hate' : 'hspx-ok');
+    b.textContent = (hate ? '✕ HATE ' : '✓ NON-HATE ') + pct + '%';
+    b.title = 'HsP-EX score: ' + score.toFixed(2);
+    post.querySelector('.who').appendChild(b);
+  });
+</script>
+</body>
+</html>

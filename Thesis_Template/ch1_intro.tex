@@ -1,0 +1,79 @@
+\chapter{Introduction}
+
+\section{Overview}
+
+For most people in Bangladesh, social media is no longer optional scenery of daily life; it is where news arrives, where arguments happen and where opinions about public figures are formed. DataReportal's Digital 2025 report counts 77.7 million internet users in the country and roughly 60 million active social media identities, with Facebook alone accounting for about 60 million of them and YouTube, TikTok and Instagram adding tens of millions more \cite{datareportal2025}. Alongside the useful side of this traffic---community building, entertainment, political debate, personal expression---there is a darker one. Posting something that attacks or demeans a person or a group has become cheap, anonymous and, in many cases, consequence-free.
+
+The United Nations defines hate speech as any form of communication in speech, writing or behaviour that uses pejorative or discriminatory language against a person or group on grounds of religion, ethnicity, colour, gender, sexual orientation, nationality or other identity factors \cite{un2019}. In Bangladeshi comment sections the targets tend to be gender, religion, ethnicity, political affiliation, social class, students and celebrities. The damage is not limited to whoever happens to read the comment. Hateful threads polarise communities, push minority voices out of public discussion, take a toll on mental health and, in the worst cases, feed into real-world violence. Seen this way, the problem is less about online manners and more about who gets to participate safely in digital society.
+
+Two everyday practicalities make purely manual moderation impossible. The volume of user-generated content grows much faster than any platform's ability to hire reviewers. And hate speech in Bangladesh is messy: the same writer may switch between Bangla script, Romanised Bangla (locally called ``Banglish'') and English inside a single comment, with inconsistent spelling, transliteration variants, local slang and cultural references that a keyword filter would never catch. Some form of automated assistance is therefore unavoidable for moderators working at scale. The catch is that such a system is only as good as the data it was trained and tested on.
+
+NLP research has grown quickly over the last decade, yet large-scale hate speech work is still mostly English-centred. Bengali is spoken by more than 230 million people and is usually classed as a low-resource language for NLP, and corpora that are large, reliably annotated, multilingual and code-mixed at the same time remain scarce. The Bangla resources that do exist tend to cover one script variety, a narrow set of hate categories or a single platform. As a result, comparing models across them is difficult, and the very feature that defines real Bangladeshi online writing---code-mixing---stays out of view. This thesis tries to close that gap in two steps: we build one large benchmark that gathers Bangla, Banglish and English comments from six major platforms under a single annotation guideline, and we establish transparent, reproducible baselines with three pre-trained language models.
+
+\section{Literature Review}
+
+Work on automated hate speech detection has moved from hand-built lexical features to large pre-trained models. The review below follows that development in order, but groups the studies thematically into classical machine learning, language-specific resources, and transformer-based models.
+
+\subsection{Classical and Machine Learning Approaches}
+
+The earliest studies framed detection as ordinary text classification over curated corpora. Waseem and Hovy \cite{waseem2016} examined how annotation guidelines and feature choices influence what counts as hateful language; their results showed that lexical and syntactic features fed into a Support Vector Machine (SVM) already perform well, while also demonstrating how strongly labels depend on the instructions annotators receive. Davidson et al. \cite{davidson2017} built a widely used tweet benchmark and showed that a random forest over word and character n-grams can separate genuinely hateful posts from merely offensive ones, an important distinction because offensiveness and group-directed hate are not the same thing. Founta et al. \cite{founta2018} pushed the scale further with crowd-sourced annotation of abusive language and argued for keeping insult, abuse, hate and aggression as separate categories rather than lumping them together.
+
+Together these papers established the pipeline that is still treated as a standard baseline in the field: term frequency--inverse document frequency (TF-IDF) representation \cite{jones1972} followed by a linear classifier such as an SVM \cite{cortes1995}. It is worth mentioning that the BD-SHS benchmark discussed in the next section also reports a TF-IDF plus linear SVM baseline next to its neural models. Classical approaches remain attractive in low-resource settings because they train fast, are cheap and are easy to interpret. Their weakness is that they count surface word statistics, so performance drops quickly once the text becomes informal, misspelled or code-mixed.
+
+\subsection{Bangla and Code-Mixed Hate Speech Resources}
+
+On the Bangla side, Romim et al. released BD-SHS \cite{romim2022}, at the time the largest widely used Bangla hate speech dataset, with 50,281 comments scraped from Facebook, YouTube and TikTok. Labels follow a three-level hierarchy (hate identification, target identification and hate type); 24,156 of the comments are marked as hate; agreement at the first level reaches a Fleiss' Kappa of 0.658; and the best model they report, a Bi-LSTM with domain-trained embeddings, scores an F1 of 91.0\%. Karim et al. proposed DeepHateExplainer \cite{karim2021}, an explainable detector for Bengali that ensembles monolingual Bangla BERT, multilingual BERT and XLM-RoBERTa to classify political, personal, geopolitical and religious hate. They report F1 between 78\% and 91\% per hate type and, in addition, term-level explanations that a human can actually read.
+
+A second line of work targets transliterated and code-mixed text, which is how a large share of urban users type. Raihan et al. published TB-OLID \cite{raihan2023}, 5,000 manually annotated transliterated Bangla comments, and found that English pre-trained offensive-language models such as fBERT and HateBERT reach an F1 around 0.72, while models built for Bangla script struggle on Latin-script transliterations because the tokens fall out of their vocabulary. Haider et al. introduced BanTH \cite{haider2025}, a multi-label dataset of 37.3k transliterated Bangla samples with target-group annotations, and showed that encoders pre-trained further on transliterated corpora beat standard baselines. Deb et al. contributed a Banglish benchmark \cite{deb2026} of 31,834 samples drawn from Facebook and YouTube comments, supporting both binary and six-way classification. Fayaz et al. adapted BD-SHS into three regional dialects---Barishal, Noakhali and Chittagong---as the BIDWESH dataset \cite{fayaz2025}, to test how dialect sensitivity changes results. Reading these resources side by side, one thing is clear: script variety, dialect and code-mixing genuinely change the detection problem. What is still missing is a single resource that covers all of these dimensions at once.
+
+\subsection{Transformer and Language Model Approaches}
+
+The transformer architecture \cite{vaswani2017} and the BERT family of encoders \cite{devlin2019} changed the default workflow of the field. Instead of engineering features, a model pre-trained on large corpora is fine-tuned on a few thousand labelled examples, and it still generalises. GPT-2 \cite{radford2019} showed the other side of the design space: a decoder-only generative model can be turned into a classifier simply by attaching a sequence-classification head. Efficiency work followed. TinyLlama \cite{jiang2023} demonstrated that a 1.1B-parameter model trained on multilingual data can be competitive on downstream tasks, and Low-Rank Adaptation (LoRA) \cite{hu2021} together with its quantised variant QLoRA \cite{dettmers2023} made it possible to fine-tune models of that size on a single consumer GPU by freezing the base weights and training small adapters over 4-bit quantised copies.
+
+For Bangla hate speech in particular, monolingual encoders such as BanglaBERT \cite{banglabert2022} are the usual starting point. What has rarely been done is putting encoder-only, decoder-only and small generative models side by side on the same multilingual, code-mixed corpus, with the same data split, the same preprocessing and the same threshold-selection procedure. Another common shortcut in published evaluations is to tune thresholds or pick checkpoints on the very set that is later used for reporting, which inflates scores and says little about how the model would behave when the language mix changes.
+
+\subsection{Research Gap}
+
+Four gaps come out of this review, and they shape the work presented in this book:
+\begin{enumerate}
+  \item \textbf{Unified coverage.} No Bangla-centric resource currently gathers Bangla script, Romanised Banglish and English comments from six platforms under one annotation guideline with per-instance metadata.
+  \item \textbf{Category and platform metadata.} Datasets rarely keep fine-grained hate categories (gender, religion, ethnicity, politics, class, sports, celebrity, etc.) and source-platform labels attached to instances during benchmarking, even though both are obviously relevant to analysis.
+  \item \textbf{Distribution-shift awareness.} Reported scores seldom separate internal validation performance from performance on an officially held-out test set with a different distribution, even though deployments in the real world face exactly that situation.
+  \item \textbf{Uniform model comparison.} Encoder (BanglaBERT), decoder (GPT-2) and quantised small-LLM (TinyLlama with QLoRA) approaches are seldom fine-tuned and evaluated under one reproducible protocol on the same multilingual benchmark.
+\end{enumerate}
+
+\section{Research Challenges and Questions}
+
+Several practical difficulties make this task harder than a standard classification problem. Spelling has no standard form; words switch scripts mid-sentence; the same word appears in many transliteration variants; the line between an insult and group-directed hate is often blurry; classes and categories are imbalanced; and GPU resources for fine-tuning large models are limited. These difficulties lead to four research questions:
+
+\begin{itemize}
+  \item \textbf{RQ1:} How can a large benchmark dataset covering Bangla, Banglish and English be constructed with documented, high inter-annotator agreement?
+  \item \textbf{RQ2:} How do pre-trained language models of different architectures (encoder, decoder and quantised small LLM) compare when fine-tuned under an identical protocol on this benchmark?
+  \item \textbf{RQ3:} To what extent does the language and category distribution shift between the development data and the official test set affect generalisation?
+  \item \textbf{RQ4:} What systematic error patterns remain after fine-tuning, and what do they suggest for future detection systems?
+\end{itemize}
+
+\section{Objectives}
+
+Against those questions, the objectives of this thesis are:
+\begin{itemize}
+  \item To collect multilingual and code-mixed social media comments from six platforms and annotate them with three independent annotators, measuring agreement with Fleiss' Kappa.
+  \item To clean, normalise, de-duplicate and leakage-proof the corpus, and to publish reproducible train, validation and test splits together with a documented schema.
+  \item To explore the dataset thoroughly (label, language, category, platform and length distributions) so that evaluation can be interpreted in context.
+  \item To fine-tune BanglaBERT, GPT-2 and TinyLlama (4-bit QLoRA) under one unified training protocol with validation-tuned decision thresholds.
+  \item To evaluate the models on the held-out official test set, analyse distribution shift and error patterns, and release an interactive demonstration of the resulting predictors.
+\end{itemize}
+
+\section{Contributions}
+
+In concrete terms, this thesis contributes the following:
+\begin{enumerate}
+  \item A benchmark dataset of 58,230 training and 6,422 test comments spanning Bangla, Banglish and English, drawn from six platforms, labelled for hate/non-hate, hate category, language, platform and content type by three annotators with a Fleiss' Kappa of 0.9275.
+  \item A rigorous data pipeline (normalisation, duplicate removal, train--test leakage removal and stratified splitting) yielding clean splits of 51,149 training, 5,684 validation and 6,418 test instances.
+  \item A unified three-model benchmark (BanglaBERT, GPT-2 and TinyLlama with 4-bit QLoRA) with validation-tuned thresholds, per-class analysis, confusion matrices and an explicit study of the validation-to-test distribution shift.
+  \item An interactive live predictor that accepts arbitrary Bangla, Banglish or English comments and returns hate probabilities together with the calibrated decision threshold.
+\end{enumerate}
+
+\section{Thesis Outline}
+
+The rest of the book is organised as follows. \textbf{Chapter 2 (Methodology)} walks through the whole pipeline: how the data was collected and what schema it follows, how the annotation protocol worked and how reliable it proved, how the corpus was preprocessed and split, what the exploratory analysis showed, how the three model architectures differ, what training configuration was used, which evaluation metrics are reported, and which tools were involved. \textbf{Chapter 3 (Results and Discussion)} starts from the experimental settings and training curves, then presents the official test-set results with confusion matrices and per-class tables, discusses the tuned thresholds, quantifies the validation-versus-test shift, demonstrates the live predictor, compares our numbers with published studies and finishes with a systematic error analysis. \textbf{Chapter 4 (Conclusion and Future Work)} pulls the answers together, states honestly where this work falls short and suggests concrete next steps. The book ends with IEEE-format references and an appendix documenting the annotation guideline, dataset schema and reproduction steps.

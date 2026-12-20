@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "HsP-EX",
+  "version": "1.1.0",
+  "description": "Facebook ও অন্যান্য ওয়েবসাইটে পোস্ট/কমেন্টে hate vs non-hate চিহ্নিত করে — থিসিসের মডেল (BanglaBERT API) বা অন-ডিভাইস লেক্সিকন।",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["classifier.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "HsP-EX",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
